@@ -13,9 +13,12 @@ def call(Map config = [:]) {
         }
 
         stage('Playbook Execution') {
-            sh """
-            ansible-playbook playbook.yml -i aws_ec2.yml
-            """
+            // Wrap Ansible execution with AWS credentials
+            withAWS(credentials: 'aws-creds', region: 'ap-south-1') {
+                sh """
+                ansible-playbook playbook.yml -i aws_ec2.yml
+                """
+            }
         }
 
         stage('Notification') {
