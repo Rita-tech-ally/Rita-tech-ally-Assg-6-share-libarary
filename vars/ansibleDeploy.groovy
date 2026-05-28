@@ -1,44 +1,30 @@
 def call(Map config = [:]) {
 
-    pipeline {
+    node {
 
-        agent any
+        stage('Clone Repo') {
+            git url: config.REPO_URL, branch: 'main'
+        }
 
-        stages {
-
-            stage('Clone Repo') {
-                steps {
-                    git url: config.REPO_URL, branch: 'main'
-                }
-            }
-
+        if (config.KEEP_APPROVAL_STAGE == "true") {
             stage('User Approval') {
-                when {
-                    expression { config.KEEP_APPROVAL_STAGE == "true" }
-                }
-                steps {
-                    input message: "Deploy to ${config.ENVIRONMENT}?"
-                }
+                input message: "Deploy to ${config.ENVIRONMENT}?"
             }
+        }
 
-            stage('Playbook Execution') {
-                steps {
-                    sh """
-                    ansible-playbook playbook.yml -i aws_ec2.yml
-                    """
-                }
-            }
+        stage('Playbook Execution') {
+            sh """
+            ansible-playbook playbook.yml -i aws_ec2.yml
+            """
+        }
 
-            stage('Notification') {
-                steps {
-                    echo "Sending Slack Notification..."
+        stage('Notification') {
+            echo "Sending Slack Notification..."
 
-                    slackSend(
-                        channel: "#${config.SLACK_CHANNEL_NAME}",
-                        message: "${config.ACTION_MESSAGE}"
-                    )
-                }
-            }
+            slackSend(
+                channel: "#${config.SLACK_CHANNEL_NAME}",
+                message: "${config.ACTION_MESSAGE}"
+            )
         }
     }
 }
